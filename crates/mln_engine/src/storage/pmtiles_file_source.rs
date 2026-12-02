@@ -141,6 +141,7 @@ fn answer(r: &Responder, cache_only: bool, response: Response) {
     if cache_only && response.error.is_some() {
         let mut nothing = Response::new();
         nothing.no_content = true;
+        nothing.error = Some(Box::new(error(Reason::NotFound, "Not found in offline database")));
         r.send(nothing);
     } else {
         r.send(response);
@@ -867,7 +868,8 @@ mod tests {
         assert!(matches!(tile[..], [((first, _), LoadingMethod::CACHE)] if first > 16_383), "{tile:?}");
         held.answer(Some(Reason::NotFound));
         let answers = answers.lock();
-        assert!(answers[0].no_content && answers[0].error.is_none());
+        assert!(answers[0].no_content);
+        assert_eq!(answers[0].error.as_ref().map(|error| error.reason), Some(Reason::NotFound));
 
         let (held, archive) = source();
         let (_task, _request, answers) = request(&archive, 0, 0, LoadingMethod::CACHE);
